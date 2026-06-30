@@ -17,7 +17,7 @@ Utilizar **un solo proyecto** organizado por carpetas con una estricta separaci�
 
 ## 🗂️ Estructura del Proyecto
 
-A continuación se muestra cómo se organiza la solución, incluyendo el proyecto de pruebas de integración, su AppHost dedicado y la separación entre configuración, fábricas de datos y pruebas reales:
+A continuación se muestra la organización completa de la solución, incluyendo las nuevas slices de Actualización y Eliminación (Soft Delete) junto a sus respectivas suites de tests:
 
 ```mermaid
 graph TD
@@ -28,7 +28,13 @@ graph TD
         subgraph ApiTests [Api.Tests - Pruebas de Integración]
             Setup[Setup - Configuración e Inicializadores]
             Factories[Factories - Generadores de Datos Fake Bogus]
-            FeaturesTests[Features - Pruebas Reales de Slices]
+            subgraph FeaturesTests [Features - Pruebas de Slices]
+                CreateUserTests[CreateUserTests.cs - Comandos Creación]
+                UpdateUserTests[UpdateUserTests.cs - Comandos Actualización]
+                DeleteUserTests[DeleteUserTests.cs - Soft Delete]
+                GetUserTests[GetUserTests.cs - Consultas Unitarias]
+                ListUsersTests[ListUsersTests.cs - Consultas Paginadas]
+            end
         end
     end
 
@@ -43,66 +49,30 @@ graph TD
 
 ---
 
-## 🧪 Estrategia de Pruebas de Integración (`Api.Tests`)
+## 💾 Soporte de Eliminación Lógica (Soft Delete)
 
-El proyecto `Api.Tests` utiliza **NUnit**, **Aspire.Hosting.Testing** para base de datos real, y **Shouldly** para aserciones legibles.
+Para evitar la pérdida física de información en base de datos, los registros de usuario son marcados mediante eliminación lógica:
 
-### Características del Diseño:
-1. **Separación de Concernientes**: El código de arranque y base de datos reside en la carpeta `Setup/`. Las pruebas reales no contienen código de infraestructura de testing.
-2. **Shouldly**: Reemplaza las aserciones tradicionales de NUnit (`Assert.That`) por métodos de extensión fluidos y legibles (ej. `user.ShouldNotBeNull()`, `user.FirstName.ShouldBe(command.FirstName)`).
-3. **Fábricas de Datos Aisladas con Bogus**: La generación de comandos y modelos falsos está encapsulada dentro de la carpeta `Factories/`, evitando contaminación de datos manuales y acoplamiento en el código del test.
-4. **Limpieza Absoluta (Recrearse Siempre)**: Antes de cada test, se ejecuta `EnsureDeletedAsync()` y `EnsureCreatedAsync()`.
+1. **Entidad `User`:** Contiene una propiedad `IsDeleted` y un método `.Delete()` para marcar el estado.
+2. **Filtro de Consulta Global (EF Core):** En `UserConfiguration.cs` se ha configurado `builder.HasQueryFilter(u => !u.IsDeleted)`. De este modo, cualquier consulta de EF Core filtrará automáticamente los usuarios eliminados de manera implícita, a menos que se use explícitamente `.IgnoreQueryFilters()`.
 
 ---
 
-## 📝 Código de Ejemplo (Prueba y Fábrica)
+## 🧪 Estrategia de Pruebas CRUD (`Api.Tests`)
 
-### Fábrica de Datos Fake (`UserFactory.cs`)
-Ubicación: [UserFactory.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Factories/UserFactory.cs)
+El proyecto `Api.Tests` verifica el ciclo completo del CRUD a través del pipeline de MediatR y de llamadas HTTP con WebApplicationFactory, garantizando el comportamiento de las nuevas slices:
 
-```csharp
-public static class UserFactory
-{
-    public static CreateUser.Command CreateFakeCommand(string? email = null)
-    {
-        var faker = new Faker();
-        return new CreateUser.Command(
-            faker.Name.FirstName(),
-            faker.Name.LastName(),
-            email ?? faker.Internet.Email()
-        );
-    }
-}
-```
+### 1. Pruebas de Actualización (`UpdateUserTests.cs`)
+Ubicación: [UpdateUserTests.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Features/Users/UpdateUserTests.cs)
+- **Modificación Exitosa:** Verifica que al enviar valores válidos a `PUT /api/users/{id}`, los datos en base de datos cambian.
+- **Control de Conflictos:** Si se intenta actualizar el email a uno ya ocupado por otro usuario activo, se retorna un código `409 Conflict`.
+- **Validaciones:** Se evalúan formatos de email inválidos y cadenas vacías a nivel del FluentValidator.
 
-### Clase de Prueba Real (`UsersTests.cs`)
-Ubicación: [UsersTests.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Features/Users/UsersTests.cs)
-
-```csharp
-[TestFixture]
-public class UsersTests : FeatureTestBase
-{
-    [Test]
-    public async Task CreateUser_ShouldCreateUserInDatabase_WhenRequestIsValid()
-    {
-        // Arrange - Generación aislada usando factory con Bogus
-        var command = UserFactory.CreateFakeCommand();
-
-        // Act - Simulación a través del pipeline de MediatR
-        var userId = await Sender.Send(command);
-
-        // Assert - Aserciones fluidas con Shouldly
-        using var scope = Factory.Services.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        var user = await context.Users.FindAsync(userId);
-
-        user.ShouldNotBeNull();
-        user.FirstName.ShouldBe(command.FirstName);
-        user.LastName.ShouldBe(command.LastName);
-        user.Email.Value.ShouldBe(command.Email);
-    }
-}
-```
+### 2. Pruebas de Eliminación Lógica (`DeleteUserTests.cs`)
+Ubicación: [DeleteUserTests.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Features/Users/DeleteUserTests.cs)
+- **Eliminación Exitosa:** Al llamar a `DELETE /api/users/{id}`, se retorna un código `204 NoContent`.
+- **Persistencia Física:** Mediante `.IgnoreQueryFilters()`, el test valida que el registro del usuario sigue existiendo físicamente en base de datos pero con la bandera `IsDeleted = true`.
+- **Efecto de Filtro:** Valida que llamadas subsecuentes a obtener usuario (`GET /api/users/{id}`) o listar usuarios ya no devuelven al usuario eliminado.
 
 ---
 

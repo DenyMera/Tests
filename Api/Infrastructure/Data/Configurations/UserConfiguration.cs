@@ -32,5 +32,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         // Enforce unique email constraint in the database
         builder.HasIndex(u => u.Email)
             .IsUnique();
+
+        // Global query filter to exclude soft-deleted users
+        builder.HasQueryFilter(u => !u.IsDeleted);
     }
 }

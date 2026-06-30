@@ -8,6 +8,7 @@ public class User : Entity
     public string FirstName { get; private set; } = string.Empty;
     public string LastName { get; private set; } = string.Empty;
     public Email Email { get; private set; }
+    public bool IsDeleted { get; private set; }
 
     // Required by EF Core
     private User() : base()
@@ -19,6 +20,7 @@ public class User : Entity
         FirstName = firstName;
         LastName = lastName;
         Email = email;
+        IsDeleted = false;
     }
 
     public static User Create(string firstName, string lastName, Email email)
@@ -51,5 +53,10 @@ public class User : Entity
         FirstName = firstName;
         LastName = lastName;
         Email = email;
+    }
+
+    public void Delete()
+    {
+        IsDeleted = true;
     }
 }
