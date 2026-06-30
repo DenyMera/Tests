@@ -17,13 +17,20 @@ Utilizar **un solo proyecto** organizado por carpetas con una estricta separaci�
 
 ## 🗂️ Estructura del Proyecto
 
-A continuación se muestra la organización completa de la solución, incluyendo las nuevas slices de Actualización y Eliminación (Soft Delete) junto a sus respectivas suites de tests:
+A continuación se muestra la organización completa de la solución, incluyendo los comportamientos de pipeline (Behaviors) y su correspondiente suite de tests:
 
 ```mermaid
 graph TD
     subgraph Solution [Solución Api.slnx]
         ApiAppHost[Api.AppHost - Orquestación App Principal]
-        ApiProject[Api - Web API Principal]
+        subgraph ApiProject [Api - Web API Principal]
+            Domain[Domain - Entidades y Value Objects]
+            Application[Application - Slices Verticales CQRS]
+            subgraph Infrastructure [Infrastructure - Persistencia y Transversales]
+                Behaviors[Behaviors - LoggingBehavior & PerformanceBehavior]
+                DI[DependencyInjection.cs - Registro DI]
+            end
+        end
         ApiTestsAppHost[Api.Tests.AppHost - Orquestación para Tests]
         subgraph ApiTests [Api.Tests - Pruebas de Integración]
             Setup[Setup - Configuración e Inicializadores]
@@ -35,6 +42,9 @@ graph TD
                 GetUserTests[GetUserTests.cs - Consultas Unitarias]
                 ListUsersTests[ListUsersTests.cs - Consultas Paginadas]
             end
+            subgraph InfrastructureTests [Infrastructure - Pruebas de Sistema]
+                BehaviorsTests[BehaviorsTests.cs - Pruebas de Pipelines]
+            end
         end
     end
 
@@ -42,37 +52,31 @@ graph TD
     ApiTests --> ApiTestsAppHost
 ```
 
-### Detalle de Carpetas de `Api.Tests`:
-1. **`Setup/`**: Contiene la lógica de inicialización global de Aspire ([TestInitializer.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Setup/TestInitializer.cs)) y el cargador base de base de datos y factory ([FeatureTestBase.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Setup/FeatureTestBase.cs)).
-2. **`Factories/`**: Contiene generadores de datos de prueba aislados usando **Bogus** ([UserFactory.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Factories/UserFactory.cs)).
-3. **`Features/`**: Contiene las clases de pruebas de negocio reales organizadas por rebanadas de negocio.
+---
+
+## ⚙️ Comportamientos de Pipeline (MediatR Behaviors)
+
+Los comportamientos (pipeline behaviors) interceptan cada solicitud enviada por el pipeline de MediatR de manera transversal:
+
+1. **`LoggingBehavior`:** Intercepta la solicitud para registrar el inicio, finalización exitosa o fallo de cada comando y consulta, imprimiendo el nombre calificado del tipo de request.
+2. **`PerformanceBehavior`:** Monitorea la ejecución mediante un `Stopwatch`. Si la ejecución supera un umbral límite de **500 ms**, emite una advertencia (`LogWarning`) detallando el retraso para facilitar auditorías de rendimiento.
+3. **Registro Automático (DI):** Registrados como open behaviors en [DependencyInjection.cs](file:///C:/Users/denym/Desktop/Tests/Api/Infrastructure/DependencyInjection.cs):
+   ```csharp
+   services.AddMediatR(cfg => {
+       cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
+       cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
+       cfg.AddOpenBehavior(typeof(PerformanceBehavior<,>));
+   });
+   ```
 
 ---
 
-## 💾 Soporte de Eliminación Lógica (Soft Delete)
+## ⚡ Optimización del Rendimiento en Pruebas de Integración
 
-Para evitar la pérdida física de información en base de datos, los registros de usuario son marcados mediante eliminación lógica:
-
-1. **Entidad `User`:** Contiene una propiedad `IsDeleted` y un método `.Delete()` para marcar el estado.
-2. **Filtro de Consulta Global (EF Core):** En `UserConfiguration.cs` se ha configurado `builder.HasQueryFilter(u => !u.IsDeleted)`. De este modo, cualquier consulta de EF Core filtrará automáticamente los usuarios eliminados de manera implícita, a menos que se use explícitamente `.IgnoreQueryFilters()`.
-
----
-
-## 🧪 Estrategia de Pruebas CRUD (`Api.Tests`)
-
-El proyecto `Api.Tests` verifica el ciclo completo del CRUD a través del pipeline de MediatR y de llamadas HTTP con WebApplicationFactory, garantizando el comportamiento de las nuevas slices:
-
-### 1. Pruebas de Actualización (`UpdateUserTests.cs`)
-Ubicación: [UpdateUserTests.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Features/Users/UpdateUserTests.cs)
-- **Modificación Exitosa:** Verifica que al enviar valores válidos a `PUT /api/users/{id}`, los datos en base de datos cambian.
-- **Control de Conflictos:** Si se intenta actualizar el email a uno ya ocupado por otro usuario activo, se retorna un código `409 Conflict`.
-- **Validaciones:** Se evalúan formatos de email inválidos y cadenas vacías a nivel del FluentValidator.
-
-### 2. Pruebas de Eliminación Lógica (`DeleteUserTests.cs`)
-Ubicación: [DeleteUserTests.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Features/Users/DeleteUserTests.cs)
-- **Eliminación Exitosa:** Al llamar a `DELETE /api/users/{id}`, se retorna un código `204 NoContent`.
-- **Persistencia Física:** Mediante `.IgnoreQueryFilters()`, el test valida que el registro del usuario sigue existiendo físicamente en base de datos pero con la bandera `IsDeleted = true`.
-- **Efecto de Filtro:** Valida que llamadas subsecuentes a obtener usuario (`GET /api/users/{id}`) o listar usuarios ya no devuelven al usuario eliminado.
+Para maximizar la velocidad y evitar bloqueos transitorios en el contenedor de base de datos SQL Server, implementamos las siguientes optimizaciones:
+1. **Instancia de Servidor Compartida:** El `WebApplicationFactory` se levanta una única vez en [TestInitializer.cs](file:///C:/Users/denym/Desktop/Tests/Api.Tests/Setup/TestInitializer.cs), compartiendo el host ASP.NET Core entre todas las ejecuciones.
+2. **Liberación de Pool de Conexiones:** En `FeatureTestBase.cs`, llamamos a `SqlConnection.ClearAllPools()` antes de recrear el esquema de base de datos para impedir que conexiones inactivas impidan el bloqueo exclusivo necesario en SQL Server.
+3. **Ejecución Secuencial:** El atributo `[assembly: NonParallelizable]` desactiva ejecuciones en paralelo para evitar condiciones de carrera por el uso de la misma base de datos física.
 
 ---
 

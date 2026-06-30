@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
+            cfg.AddOpenBehavior(typeof(Api.Infrastructure.Behaviors.LoggingBehavior<,>));
+            cfg.AddOpenBehavior(typeof(Api.Infrastructure.Behaviors.PerformanceBehavior<,>));
         });
 
         // 3. FluentValidation

@@ -1,6 +1,5 @@
 using Api.Infrastructure.Data;
 using MediatR;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -9,7 +8,7 @@ namespace Api.Tests.Setup;
 
 public abstract class FeatureTestBase
 {
-    protected WebApplicationFactory<ApiMarker> Factory { get; private set; } = null!;
+    protected WebApplicationFactory<ApiMarker> Factory => TestInitializer.Factory!;
     protected HttpClient Client { get; private set; } = null!;
     protected ISender Sender { get; private set; } = null!;
     protected IServiceScope TestScope { get; private set; } = null!;
@@ -17,19 +16,17 @@ public abstract class FeatureTestBase
     [SetUp]
     public async Task SetUp()
     {
-        // Initialize WebApplicationFactory pointing to the Aspire container connection string
-        Factory = new WebApplicationFactory<ApiMarker>().WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("ConnectionStrings:bd", TestInitializer.DbConnectionString);
-        });
-
+        // Re-use the shared HttpClient
         Client = Factory.CreateClient();
 
         // Configure a new service scope for MediatR queries/commands
         TestScope = Factory.Services.CreateScope();
         Sender = TestScope.ServiceProvider.GetRequiredService<ISender>();
 
-        // Recreate the database cleanly before every test (EnsureDeleted + EnsureCreated)
+        // Clear ADO.NET connection pools to avoid active locking on SQL Server database
+        Microsoft.Data.SqlClient.SqlConnection.ClearAllPools();
+
+        // Recreate the database cleanly before every test
         var dbContext = TestScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await dbContext.Database.EnsureDeletedAsync();
         await dbContext.Database.EnsureCreatedAsync();
@@ -40,6 +37,5 @@ public abstract class FeatureTestBase
     {
         TestScope.Dispose();
         Client.Dispose();
-        Factory.Dispose();
     }
 }
