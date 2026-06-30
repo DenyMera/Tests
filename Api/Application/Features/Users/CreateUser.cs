@@ -1,9 +1,9 @@
-using Api.Application.Abstractions.Data;
 using Api.Domain.Entities;
 using Api.Domain.ValueObjects;
-using Api.Infrastructure.Api;
+using Api.Infrastructure.Data;
 using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vogen;
 
@@ -36,9 +36,9 @@ public static class CreateUser
 
     internal sealed class Handler : IRequestHandler<Command, Guid>
     {
-        private readonly IApplicationDbContext _context;
+        private readonly ApplicationDbContext _context;
 
-        public Handler(IApplicationDbContext context)
+        public Handler(ApplicationDbContext context)
         {
             _context = context;
         }
@@ -62,32 +62,37 @@ public static class CreateUser
             return user.Id;
         }
     }
+}
 
-    public class Endpoint : IEndpoint
+[ApiController]
+public class CreateUserController : ControllerBase
+{
+    private readonly ISender _sender;
+
+    public CreateUserController(ISender sender)
     {
-        public void MapEndpoint(IEndpointRouteBuilder app)
+        _sender = sender;
+    }
+
+    [HttpPost("api/users")]
+    public async Task<IActionResult> Create([FromBody] CreateUser.Command command)
+    {
+        try
         {
-            app.MapPost("/api/users", async (Command command, ISender sender) =>
-            {
-                try
-                {
-                    var result = await sender.Send(command);
-                    return Results.Created($"/api/users/{result}", result);
-                }
-                catch (InvalidOperationException ex)
-                {
-                    return Results.Conflict(new { error = ex.Message });
-                }
-                catch (ValueObjectValidationException ex)
-                {
-                    return Results.BadRequest(new { error = ex.Message });
-                }
-                catch (ArgumentException ex)
-                {
-                    return Results.BadRequest(new { error = ex.Message });
-                }
-            })
-            .WithName("CreateUser");
+            var result = await _sender.Send(command);
+            return CreatedAtRoute("GetUser", new { id = result }, result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+        catch (ValueObjectValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
         }
     }
 }

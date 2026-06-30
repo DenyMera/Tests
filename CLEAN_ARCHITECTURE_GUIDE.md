@@ -29,7 +29,6 @@ graph TD
         end
 
         subgraph Application [2. Aplicación - Lógica de Negocio]
-            Abstractions[Abstracciones / IApplicationDbContext.cs]
             subgraph Features [Features - Vertical Slices]
                 subgraph ProductsFeatures [Products]
                     CreateProduct[CreateProduct.cs]
@@ -45,16 +44,13 @@ graph TD
 
         subgraph Infrastructure [3. Infraestructura - Implementaciones]
             Data[Datos - ApplicationDbContext.cs, Configurations, DbSeeder.cs]
-            ApiInfra[Api - IEndpoint.cs, DependencyInjection.cs]
+            ApiInfra[Api - DependencyInjection.cs]
         end
     end
 
     %% Relaciones
     Features --> Domain
-    Features --> Abstractions
-    Data --> Abstractions
-    Data --> Domain
-    ApiInfra --> Features
+    Features --> Data
 ```
 
 ---
@@ -70,53 +66,83 @@ graph TD
   - `Currency` (string): Moneda ISO (exactamente 3 caracteres).
   - `Money` (record): Estructura compuesta inmutable que agrupa `MoneyAmount` y `Currency`.
 
-### 2. CQRS & Vertical Slices (Application)
+### 2. CQRS, Controladores & Vertical Slices (Application)
 En lugar de organizar el código por capas técnicas (Controllers, Services, Repositories), lo estructuramos por **Funcionalidades de Negocio (Features)**.
 Cada funcionalidad es una rebanada vertical que contiene:
 1. **Command o Query**: El modelo de datos de entrada.
 2. **Validator**: Validaciones de entrada de datos usando *FluentValidation*.
-3. **Handler**: La lógica que procesa la entrada, interactúa con el dominio y la base de datos a través de abstracciones.
-4. **Endpoint**: El contrato HTTP (POST, GET, etc.) que mapea la ruta de la Minimal API hacia el Handler correspondiente usando *MediatR*.
+3. **Handler**: La lógica que procesa la entrada, interactúa con el dominio y la base de datos inyectando directamente el DbContext (**`ApplicationDbContext`**).
+4. **Controller**: Una clase controladora estándar (`[ApiController]`) definida en el mismo archivo del slice. ASP.NET Core mapea y enruta automáticamente estas rutas usando `app.MapControllers()` sin registros reflection manuales.
 
 ---
 
-## 📝 Generación de Datos de Prueba (Seeds) con Bogus
+## 📝 Código de Ejemplo (Slices con DbContext directo)
 
-Ubicación: `Infrastructure/Data/DbSeeder.cs`
-Utiliza la biblioteca **Bogus** para generar datos de desarrollo aleatorios pero estructurados en SQLite de forma automática en el arranque de la API (en modo Development):
+### Obtención Paginada y Validada de Usuarios (`ListUsers.cs`)
+Ubicación: `Application/Features/Users/ListUsers.cs`
+Este archivo encapsula toda la funcionalidad (Query, Validator, Handler y Controller) para listar de forma paginada y validar los parámetros de entrada:
 
 ```csharp
-public static class DbSeeder
+public static class ListUsers
 {
-    public static void Seed(ApplicationDbContext context)
+    // 1. Query (CQRS)
+    public record Query(int Page = 1, int PageSize = 10) : IRequest<Response>;
+
+    public record Response(List<UserDto> Items, int TotalCount);
+    public record UserDto(Guid Id, string FirstName, string LastName, string Email);
+
+    // 2. Validador (FluentValidation)
+    public class Validator : AbstractValidator<Query>
     {
-        if (!context.Products.Any())
+        public Validator()
         {
-            var productFaker = new Faker<Product>()
-                .CustomInstantiator(f => Product.Create(
-                    f.Commerce.ProductName(),
-                    Sku.From(f.Random.Replace("???-###-??").ToUpper()[..10]),
-                    Money.Create(f.Random.Decimal(10, 2000), "USD")
-                ));
+            RuleFor(x => x.Page).GreaterThan(0).WithMessage("La página debe ser mayor a 0.");
+            RuleFor(x => x.PageSize).InclusiveBetween(1, 100).WithMessage("El tamaño de página debe estar entre 1 y 100.");
+        }
+    }
 
-            var fakeProducts = productFaker.Generate(20);
-            context.Products.AddRange(fakeProducts);
+    // 3. Manejador (Handler)
+    internal sealed class Handler : IRequestHandler<Query, Response>
+    {
+        private readonly ApplicationDbContext _context;
+        public Handler(ApplicationDbContext context) => _context = context;
+
+        public async Task<Response> Handle(Query request, CancellationToken cancellationToken)
+        {
+            var query = _context.Users.AsNoTracking();
+            var totalCount = await query.CountAsync(cancellationToken);
+            var items = await query
+                .Skip((request.Page - 1) * request.PageSize)
+                .Take(request.PageSize)
+                .Select(u => new UserDto(u.Id, u.FirstName, u.LastName, u.Email.Value))
+                .ToListAsync(cancellationToken);
+
+            return new Response(items, totalCount);
+        }
+    }
+}
+
+// 4. Controlador (Controller)
+[ApiController]
+public class ListUsersController : ControllerBase
+{
+    private readonly ISender _sender;
+    public ListUsersController(ISender sender) => _sender = sender;
+
+    [HttpGet("api/users")]
+    public async Task<IActionResult> List([FromQuery] int? page, [FromQuery] int? pageSize)
+    {
+        var query = new ListUsers.Query(page ?? 1, pageSize ?? 10);
+        var validator = new ListUsers.Validator();
+        var validationResult = await validator.ValidateAsync(query);
+
+        if (!validationResult.IsValid)
+        {
+            return BadRequest(validationResult.ToDictionary());
         }
 
-        if (!context.Users.Any())
-        {
-            var userFaker = new Faker<User>()
-                .CustomInstantiator(f => User.Create(
-                    f.Name.FirstName(),
-                    f.Name.LastName(),
-                    Email.From(f.Internet.Email())
-                ));
-
-            var fakeUsers = userFaker.Generate(20);
-            context.Users.AddRange(fakeUsers);
-        }
-
-        context.SaveChanges();
+        var result = await _sender.Send(query);
+        return Ok(result);
     }
 }
 ```

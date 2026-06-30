@@ -1,6 +1,6 @@
-using Api.Application.Abstractions.Data;
-using Api.Infrastructure.Api;
+using Api.Infrastructure.Data;
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Application.Features.Products;
@@ -13,9 +13,9 @@ public static class GetProduct
 
     internal sealed class Handler : IRequestHandler<Query, Response?>
     {
-        private readonly IApplicationDbContext _context;
+        private readonly ApplicationDbContext _context;
 
-        public Handler(IApplicationDbContext context)
+        public Handler(ApplicationDbContext context)
         {
             _context = context;
         }
@@ -34,17 +34,22 @@ public static class GetProduct
                 .FirstOrDefaultAsync(cancellationToken);
         }
     }
+}
 
-    public class Endpoint : IEndpoint
+[ApiController]
+public class GetProductController : ControllerBase
+{
+    private readonly ISender _sender;
+
+    public GetProductController(ISender sender)
     {
-        public void MapEndpoint(IEndpointRouteBuilder app)
-        {
-            app.MapGet("/api/products/{id:guid}", async (Guid id, ISender sender) =>
-            {
-                var result = await sender.Send(new Query(id));
-                return result is null ? Results.NotFound() : Results.Ok(result);
-            })
-            .WithName("GetProduct");
-        }
+        _sender = sender;
+    }
+
+    [HttpGet("api/products/{id:guid}", Name = "GetProduct")]
+    public async Task<IActionResult> Get([FromRoute] Guid id)
+    {
+        var result = await _sender.Send(new GetProduct.Query(id));
+        return result is null ? NotFound() : Ok(result);
     }
 }

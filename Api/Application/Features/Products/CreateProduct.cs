@@ -1,9 +1,9 @@
-using Api.Application.Abstractions.Data;
 using Api.Domain.Entities;
 using Api.Domain.ValueObjects;
-using Api.Infrastructure.Api;
+using Api.Infrastructure.Data;
 using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Vogen;
 
 namespace Api.Application.Features.Products;
@@ -25,9 +25,9 @@ public static class CreateProduct
 
     internal sealed class Handler : IRequestHandler<Command, Guid>
     {
-        private readonly IApplicationDbContext _context;
+        private readonly ApplicationDbContext _context;
 
-        public Handler(IApplicationDbContext context)
+        public Handler(ApplicationDbContext context)
         {
             _context = context;
         }
@@ -44,24 +44,29 @@ public static class CreateProduct
             return product.Id;
         }
     }
+}
 
-    public class Endpoint : IEndpoint
+[ApiController]
+public class CreateProductController : ControllerBase
+{
+    private readonly ISender _sender;
+
+    public CreateProductController(ISender sender)
     {
-        public void MapEndpoint(IEndpointRouteBuilder app)
+        _sender = sender;
+    }
+
+    [HttpPost("api/products")]
+    public async Task<IActionResult> Create([FromBody] CreateProduct.Command command)
+    {
+        try
         {
-            app.MapPost("/api/products", async (Command command, ISender sender) =>
-            {
-                try
-                {
-                    var result = await sender.Send(command);
-                    return Results.Created($"/api/products/{result}", result);
-                }
-                catch (ValueObjectValidationException ex)
-                {
-                    return Results.BadRequest(new { error = ex.Message });
-                }
-            })
-            .WithName("CreateProduct");
+            var result = await _sender.Send(command);
+            return CreatedAtRoute("GetProduct", new { id = result }, result);
+        }
+        catch (ValueObjectValidationException ex)
+        {
+            return BadRequest(new { error = ex.Message });
         }
     }
 }

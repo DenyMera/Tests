@@ -29,8 +29,5 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-// Map Minimal API Endpoints from vertical slices
-app.MapEndpoints();
-
 app.Run();
 

@@ -1,6 +1,7 @@
-using Api.Application.Abstractions.Data;
-using Api.Infrastructure.Api;
+using Api.Infrastructure.Data;
+using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Application.Features.Users;
@@ -13,11 +14,25 @@ public static class ListUsers
 
     public record UserDto(Guid Id, string FirstName, string LastName, string Email);
 
+    public class Validator : AbstractValidator<Query>
+    {
+        public Validator()
+        {
+            RuleFor(x => x.Page)
+                .GreaterThan(0)
+                .WithMessage("La página debe ser mayor a 0.");
+
+            RuleFor(x => x.PageSize)
+                .InclusiveBetween(1, 100)
+                .WithMessage("El tamaño de página debe estar entre 1 y 100.");
+        }
+    }
+
     internal sealed class Handler : IRequestHandler<Query, Response>
     {
-        private readonly IApplicationDbContext _context;
+        private readonly ApplicationDbContext _context;
 
-        public Handler(IApplicationDbContext context)
+        public Handler(ApplicationDbContext context)
         {
             _context = context;
         }
@@ -42,18 +57,32 @@ public static class ListUsers
             return new Response(items, totalCount);
         }
     }
+}
 
-    public class Endpoint : IEndpoint
+[ApiController]
+public class ListUsersController : ControllerBase
+{
+    private readonly ISender _sender;
+
+    public ListUsersController(ISender sender)
     {
-        public void MapEndpoint(IEndpointRouteBuilder app)
+        _sender = sender;
+    }
+
+    [HttpGet("api/users")]
+    public async Task<IActionResult> List([FromQuery] int? page, [FromQuery] int? pageSize)
+    {
+        var query = new ListUsers.Query(page ?? 1, pageSize ?? 10);
+
+        var validator = new ListUsers.Validator();
+        var validationResult = await validator.ValidateAsync(query);
+
+        if (!validationResult.IsValid)
         {
-            app.MapGet("/api/users", async (int? page, int? pageSize, ISender sender) =>
-            {
-                var query = new Query(page ?? 1, pageSize ?? 10);
-                var result = await sender.Send(query);
-                return Results.Ok(result);
-            })
-            .WithName("ListUsers");
+            return BadRequest(validationResult.ToDictionary());
         }
+
+        var result = await _sender.Send(query);
+        return Ok(result);
     }
 }
