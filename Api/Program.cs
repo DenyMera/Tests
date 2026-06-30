@@ -31,3 +31,5 @@ app.MapControllers();
 
 app.Run();
 
+public class ApiMarker { }
+

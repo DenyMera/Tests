@@ -39,7 +39,7 @@ public static class ListUsers
 
         public async Task<Response> Handle(Query request, CancellationToken cancellationToken)
         {
-            var query = _context.Users.AsNoTracking();
+            var query = _context.Users.AsNoTracking().OrderBy(u => u.FirstName);
 
             var totalCount = await query.CountAsync(cancellationToken);
 

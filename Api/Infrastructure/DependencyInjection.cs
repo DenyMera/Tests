@@ -8,9 +8,19 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        // 1. EF Core with SQLite
+        var connectionString = configuration.GetConnectionString("bd") ?? configuration.GetConnectionString("Database");
+
         services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlite(configuration.GetConnectionString("Database") ?? "Data Source=cleanarch.db"));
+        {
+            if (connectionString != null && (connectionString.Contains("Server=") || connectionString.Contains("Host=") || connectionString.Contains("Database=")))
+            {
+                options.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure());
+            }
+            else
+            {
+                options.UseSqlite(connectionString ?? "Data Source=cleanarch.db");
+            }
+        });
 
         // 2. MediatR (CQRS)
         services.AddMediatR(cfg =>

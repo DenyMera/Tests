@@ -1,48 +1,5 @@
 @Api_HostAddress = http://localhost:5037
 
-GET {{Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
-
-# Crear un Producto
-POST {{Api_HostAddress}}/api/products
-Content-Type: application/json
-
-{
-  "name": "Laptop Premium Pro",
-  "sku": "LAPTOP1234",
-  "priceAmount": 1250.00,
-  "priceCurrency": "USD"
-}
-
-###
-
-# Obtener un Producto (reemplazar con el ID devuelto en el POST)
-GET {{Api_HostAddress}}/api/products/00000000-0000-0000-0000-000000000000
-Accept: application/json
-
-###
-
-# Crear un Usuario
-POST {{Api_HostAddress}}/api/users
-Content-Type: application/json
-
-{
-  "firstName": "Juan",
-  "lastName": "Pérez",
-  "email": "juan.perez@example.com"
-}
-
-###
-
-# Obtener un Usuario (reemplazar con el ID devuelto en el POST)
-GET {{Api_HostAddress}}/api/users/00000000-0000-0000-0000-000000000000
-Accept: application/json
-
-###
-
 # Listar Usuarios (Paginado)
 GET {{Api_HostAddress}}/api/users?page=1&pageSize=10
 Accept: application/json
-
