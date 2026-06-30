@@ -7,7 +7,7 @@ public class User : Entity
 {
     public string FirstName { get; private set; } = string.Empty;
     public string LastName { get; private set; } = string.Empty;
-    public Email Email { get; private set; } = null!;
+    public Email Email { get; private set; }
 
     // Required by EF Core
     private User() : base()
@@ -33,8 +33,6 @@ public class User : Entity
             throw new ArgumentException("Last name cannot be empty", nameof(lastName));
         }
 
-        ArgumentNullException.ThrowIfNull(email);
-
         return new User(Guid.NewGuid(), firstName, lastName, email);
     }
 
@@ -49,8 +47,6 @@ public class User : Entity
         {
             throw new ArgumentException("Last name cannot be empty", nameof(lastName));
         }
-
-        ArgumentNullException.ThrowIfNull(email);
 
         FirstName = firstName;
         LastName = lastName;

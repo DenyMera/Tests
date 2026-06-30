@@ -40,3 +40,9 @@ Content-Type: application/json
 GET {{Api_HostAddress}}/api/users/00000000-0000-0000-0000-000000000000
 Accept: application/json
 
+###
+
+# Listar Usuarios (Paginado)
+GET {{Api_HostAddress}}/api/users?page=1&pageSize=10
+Accept: application/json
+

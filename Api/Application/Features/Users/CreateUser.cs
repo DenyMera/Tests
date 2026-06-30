@@ -5,6 +5,7 @@ using Api.Infrastructure.Api;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Vogen;
 
 namespace Api.Application.Features.Users;
 
@@ -18,8 +19,18 @@ public static class CreateUser
         {
             RuleFor(x => x.FirstName).NotEmpty().MaximumLength(50);
             RuleFor(x => x.LastName).NotEmpty().MaximumLength(50);
-            RuleFor(x => x.Email).NotEmpty().Must(email => Email.Create(email) is not null)
-                .WithMessage("El formato del correo electrónico es inválido.");
+            RuleFor(x => x.Email).NotEmpty().Must(email =>
+            {
+                try
+                {
+                    Email.From(email);
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }).WithMessage("El formato del correo electrónico es inválido.");
         }
     }
 
@@ -34,11 +45,7 @@ public static class CreateUser
 
         public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
         {
-            var email = Email.Create(request.Email);
-            if (email is null)
-            {
-                throw new ArgumentException("El correo electrónico es inválido.");
-            }
+            var email = Email.From(request.Email);
 
             // Check email uniqueness
             var emailExists = await _context.Users.AnyAsync(u => u.Email == email, cancellationToken);
@@ -70,6 +77,10 @@ public static class CreateUser
                 catch (InvalidOperationException ex)
                 {
                     return Results.Conflict(new { error = ex.Message });
+                }
+                catch (ValueObjectValidationException ex)
+                {
+                    return Results.BadRequest(new { error = ex.Message });
                 }
                 catch (ArgumentException ex)
                 {

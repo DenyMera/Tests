@@ -6,7 +6,7 @@ namespace Api.Domain.Entities;
 public class Product : Entity
 {
     public string Name { get; private set; } = string.Empty;
-    public Sku Sku { get; private set; } = null!;
+    public Sku Sku { get; private set; }
     public Money Price { get; private set; } = null!;
 
     // Required by EF Core

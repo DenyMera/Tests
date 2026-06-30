@@ -4,6 +4,7 @@ using Api.Domain.ValueObjects;
 using Api.Infrastructure.Api;
 using FluentValidation;
 using MediatR;
+using Vogen;
 
 namespace Api.Application.Features.Products;
 
@@ -33,12 +34,7 @@ public static class CreateProduct
 
         public async Task<Guid> Handle(Command request, CancellationToken cancellationToken)
         {
-            var sku = Sku.Create(request.Sku);
-            if (sku is null)
-            {
-                throw new ArgumentException("Invalid Sku format. Must be exactly 10 characters.");
-            }
-
+            var sku = Sku.From(request.Sku);
             var money = Money.Create(request.PriceAmount, request.PriceCurrency);
             var product = Product.Create(request.Name, sku, money);
 
@@ -55,8 +51,15 @@ public static class CreateProduct
         {
             app.MapPost("/api/products", async (Command command, ISender sender) =>
             {
-                var result = await sender.Send(command);
-                return Results.Created($"/api/products/{result}", result);
+                try
+                {
+                    var result = await sender.Send(command);
+                    return Results.Created($"/api/products/{result}", result);
+                }
+                catch (ValueObjectValidationException ex)
+                {
+                    return Results.BadRequest(new { error = ex.Message });
+                }
             })
             .WithName("CreateProduct");
         }

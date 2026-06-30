@@ -1,35 +1,16 @@
-using Api.Domain.Common;
+using Vogen;
 
 namespace Api.Domain.ValueObjects;
 
-public class Sku : ValueObject
+[ValueObject<string>]
+public partial struct Sku
 {
-    private const int DefaultLength = 10;
-
-    public string Value { get; }
-
-    private Sku(string value)
+    private static Validation Validate(string value)
     {
-        Value = value;
-    }
-
-    public static Sku? Create(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
+        if (string.IsNullOrWhiteSpace(value) || value.Length != 10)
         {
-            return null;
+            return Validation.Invalid("Sku must be exactly 10 characters.");
         }
-
-        if (value.Length != DefaultLength)
-        {
-            return null;
-        }
-
-        return new Sku(value);
-    }
-
-    protected override IEnumerable<object> GetEqualityComponents()
-    {
-        yield return Value;
+        return Validation.Ok;
     }
 }

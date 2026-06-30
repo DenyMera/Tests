@@ -28,8 +28,8 @@ public static class GetProduct
                     p.Id,
                     p.Name,
                     p.Sku.Value,
-                    p.Price.Amount,
-                    p.Price.Currency
+                    p.Price.Amount.Value,
+                    p.Price.Currency.Value
                 ))
                 .FirstOrDefaultAsync(cancellationToken);
         }

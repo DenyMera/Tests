@@ -1,38 +1,21 @@
-using Api.Domain.Common;
 using System.Text.RegularExpressions;
+using Vogen;
 
 namespace Api.Domain.ValueObjects;
 
-public class Email : ValueObject
+[ValueObject<string>]
+public partial struct Email
 {
     private static readonly Regex EmailRegex = new(
         @"^[^@\s]+@[^@\s]+\.[^@\s]+$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    public string Value { get; }
-
-    private Email(string value)
+    private static Validation Validate(string value)
     {
-        Value = value;
-    }
-
-    public static Email? Create(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
+        if (string.IsNullOrWhiteSpace(value) || !EmailRegex.IsMatch(value))
         {
-            return null;
+            return Validation.Invalid("Email is invalid.");
         }
-
-        if (!EmailRegex.IsMatch(value))
-        {
-            return null;
-        }
-
-        return new Email(value);
-    }
-
-    protected override IEnumerable<object> GetEqualityComponents()
-    {
-        yield return Value;
+        return Validation.Ok;
     }
 }

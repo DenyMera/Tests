@@ -21,11 +21,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(50)
             .IsRequired();
 
-        // Map Email using Property Converter (string value)
+        // Map Email using Property Converter (Vogen Email)
         builder.Property(u => u.Email)
             .HasConversion(
                 email => email.Value,
-                value => Email.Create(value)!)
+                value => Email.From(value))
             .HasMaxLength(150)
             .IsRequired();
 
