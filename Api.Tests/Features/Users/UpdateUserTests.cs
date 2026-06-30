@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using Api.Application.Features.Users;
 using Api.Infrastructure.Data;
 using Api.Tests.Factories;
@@ -6,8 +8,6 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Shouldly;
-using System.Net;
-using System.Net.Http.Json;
 
 namespace Api.Tests.Features.Users;
 
@@ -21,7 +21,12 @@ public class UpdateUserTests : FeatureTestBase
         var createCommand = UserFactory.CreateFakeCommand();
         var userId = await Sender.Send(createCommand);
 
-        var updateCommand = new UpdateUser.Command(userId, "Lionel", "Messi", "leo.messi@example.com");
+        var updateCommand = new UpdateUser.Command(
+            userId,
+            "Lionel",
+            "Messi",
+            "leo.messi@example.com"
+        );
 
         // Act - Call PUT endpoint
         var response = await Client.PutAsJsonAsync($"/api/users/{userId}", updateCommand);
@@ -45,7 +50,12 @@ public class UpdateUserTests : FeatureTestBase
     {
         // Arrange
         var nonExistentId = Guid.NewGuid();
-        var updateCommand = new UpdateUser.Command(nonExistentId, "Lionel", "Messi", "leo.messi@example.com");
+        var updateCommand = new UpdateUser.Command(
+            nonExistentId,
+            "Lionel",
+            "Messi",
+            "leo.messi@example.com"
+        );
 
         // Act
         var response = await Client.PutAsJsonAsync($"/api/users/{nonExistentId}", updateCommand);
@@ -65,7 +75,12 @@ public class UpdateUserTests : FeatureTestBase
         var userId2 = await Sender.Send(command2);
 
         // Act - Attempt to update user2's email to user1's email
-        var updateCommand = new UpdateUser.Command(userId2, command2.FirstName, command2.LastName, "user1@example.com");
+        var updateCommand = new UpdateUser.Command(
+            userId2,
+            command2.FirstName,
+            command2.LastName,
+            "user1@example.com"
+        );
         var response = await Client.PutAsJsonAsync($"/api/users/{userId2}", updateCommand);
 
         // Assert
@@ -77,7 +92,11 @@ public class UpdateUserTests : FeatureTestBase
     [TestCase("Lionel", "", "leo@example.com")]
     [TestCase("Lionel", "Messi", "")]
     [TestCase("Lionel", "Messi", "invalid-email")]
-    public async Task UpdateUser_ShouldFailValidation_WhenFieldsAreInvalid(string firstName, string lastName, string email)
+    public async Task UpdateUser_ShouldFailValidation_WhenFieldsAreInvalid(
+        string firstName,
+        string lastName,
+        string email
+    )
     {
         // Arrange
         var command = new UpdateUser.Command(Guid.NewGuid(), firstName, lastName, email);

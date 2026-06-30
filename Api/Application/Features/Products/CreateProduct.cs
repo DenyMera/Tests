@@ -10,7 +10,8 @@ namespace Api.Application.Features.Products;
 
 public static class CreateProduct
 {
-    public record Command(string Name, string Sku, decimal PriceAmount, string PriceCurrency) : IRequest<Guid>;
+    public record Command(string Name, string Sku, decimal PriceAmount, string PriceCurrency)
+        : IRequest<Guid>;
 
     public class Validator : AbstractValidator<Command>
     {

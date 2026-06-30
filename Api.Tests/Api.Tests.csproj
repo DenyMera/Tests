@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -27,5 +26,4 @@
     <ProjectReference Include="..\Api\Api.csproj" />
     <ProjectReference Include="..\Api.Tests.AppHost\Api.Tests.AppHost.csproj" />
   </ItemGroup>
-
 </Project>

@@ -21,7 +21,10 @@ public static class DeleteUser
         public async Task Handle(Command request, CancellationToken cancellationToken)
         {
             // Global query filters will automatically ignore soft-deleted users
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
+            var user = await _context.Users.FirstOrDefaultAsync(
+                u => u.Id == request.Id,
+                cancellationToken
+            );
             if (user is null)
             {
                 throw new KeyNotFoundException("Usuario no encontrado.");

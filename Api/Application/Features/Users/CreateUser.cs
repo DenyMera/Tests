@@ -19,18 +19,21 @@ public static class CreateUser
         {
             RuleFor(x => x.FirstName).NotEmpty().MaximumLength(50);
             RuleFor(x => x.LastName).NotEmpty().MaximumLength(50);
-            RuleFor(x => x.Email).NotEmpty().Must(email =>
-            {
-                try
+            RuleFor(x => x.Email)
+                .NotEmpty()
+                .Must(email =>
                 {
-                    Email.From(email);
-                    return true;
-                }
-                catch
-                {
-                    return false;
-                }
-            }).WithMessage("El formato del correo electrónico es inválido.");
+                    try
+                    {
+                        Email.From(email);
+                        return true;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                })
+                .WithMessage("El formato del correo electrónico es inválido.");
         }
     }
 
@@ -48,7 +51,10 @@ public static class CreateUser
             var email = Email.From(request.Email);
 
             // Check email uniqueness
-            var emailExists = await _context.Users.AnyAsync(u => u.Email == email, cancellationToken);
+            var emailExists = await _context.Users.AnyAsync(
+                u => u.Email == email,
+                cancellationToken
+            );
             if (emailExists)
             {
                 throw new InvalidOperationException("El correo electrónico ya está registrado.");

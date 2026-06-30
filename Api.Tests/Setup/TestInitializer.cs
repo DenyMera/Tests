@@ -14,7 +14,8 @@ public class TestInitializer
     public async Task GlobalSetUp()
     {
         // Programmatically spin up the SQL Server database container via Aspire AppHost
-        var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Api_Tests_AppHost>();
+        var appHost =
+            await DistributedApplicationTestingBuilder.CreateAsync<Projects.Api_Tests_AppHost>();
         AspireApp = await appHost.BuildAsync();
         await AspireApp.StartAsync();
 

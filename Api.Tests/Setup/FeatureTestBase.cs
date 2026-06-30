@@ -18,11 +18,10 @@ public abstract class FeatureTestBase
     public async Task SetUp()
     {
         // Initialize WebApplicationFactory pointing to the Aspire container connection string
-        Factory = new WebApplicationFactory<ApiMarker>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseSetting("ConnectionStrings:bd", TestInitializer.DbConnectionString);
-            });
+        Factory = new WebApplicationFactory<ApiMarker>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("ConnectionStrings:bd", TestInitializer.DbConnectionString);
+        });
 
         Client = Factory.CreateClient();
 

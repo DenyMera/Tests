@@ -19,18 +19,21 @@ public static class UpdateUser
             RuleFor(x => x.Id).NotEmpty();
             RuleFor(x => x.FirstName).NotEmpty().MaximumLength(50);
             RuleFor(x => x.LastName).NotEmpty().MaximumLength(50);
-            RuleFor(x => x.Email).NotEmpty().Must(email =>
-            {
-                try
+            RuleFor(x => x.Email)
+                .NotEmpty()
+                .Must(email =>
                 {
-                    Email.From(email);
-                    return true;
-                }
-                catch
-                {
-                    return false;
-                }
-            }).WithMessage("El formato del correo electrónico es inválido.");
+                    try
+                    {
+                        Email.From(email);
+                        return true;
+                    }
+                    catch
+                    {
+                        return false;
+                    }
+                })
+                .WithMessage("El formato del correo electrónico es inválido.");
         }
     }
 
@@ -45,7 +48,10 @@ public static class UpdateUser
 
         public async Task Handle(Command request, CancellationToken cancellationToken)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == request.Id, cancellationToken);
+            var user = await _context.Users.FirstOrDefaultAsync(
+                u => u.Id == request.Id,
+                cancellationToken
+            );
             if (user is null)
             {
                 throw new KeyNotFoundException("Usuario no encontrado.");
@@ -56,10 +62,15 @@ public static class UpdateUser
             // Check email uniqueness if email has changed
             if (user.Email != email)
             {
-                var emailExists = await _context.Users.AnyAsync(u => u.Email == email, cancellationToken);
+                var emailExists = await _context.Users.AnyAsync(
+                    u => u.Email == email,
+                    cancellationToken
+                );
                 if (emailExists)
                 {
-                    throw new InvalidOperationException("El correo electrónico ya está registrado por otro usuario.");
+                    throw new InvalidOperationException(
+                        "El correo electrónico ya está registrado por otro usuario."
+                    );
                 }
             }
 
@@ -80,7 +91,10 @@ public class UpdateUserController : ControllerBase
     }
 
     [HttpPut("api/users/{id:guid}")]
-    public async Task<IActionResult> Update([FromRoute] Guid id, [FromBody] UpdateUser.Command command)
+    public async Task<IActionResult> Update(
+        [FromRoute] Guid id,
+        [FromBody] UpdateUser.Command command
+    )
     {
         if (id != command.Id)
         {

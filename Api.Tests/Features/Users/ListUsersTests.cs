@@ -1,10 +1,10 @@
+using System.Net;
+using System.Net.Http.Json;
 using Api.Application.Features.Users;
 using Api.Tests.Factories;
 using Api.Tests.Setup;
 using NUnit.Framework;
 using Shouldly;
-using System.Net;
-using System.Net.Http.Json;
 
 namespace Api.Tests.Features.Users;
 
@@ -21,7 +21,9 @@ public class ListUsersTests : FeatureTestBase
         await Sender.Send(user2);
 
         // Act - Call using HTTP client
-        var response = await Client.GetFromJsonAsync<ListUsers.Response>("/api/users?page=1&pageSize=5");
+        var response = await Client.GetFromJsonAsync<ListUsers.Response>(
+            "/api/users?page=1&pageSize=5"
+        );
 
         // Assert
         response.ShouldNotBeNull();
@@ -35,12 +37,15 @@ public class ListUsersTests : FeatureTestBase
     }
 
     [Test]
-    [TestCase(0, 10)]   // Page is 0
-    [TestCase(-1, 10)]  // Page is negative
-    [TestCase(1, 0)]    // PageSize is 0
-    [TestCase(1, -5)]   // PageSize is negative
-    [TestCase(1, 101)]  // PageSize exceeds limit (100)
-    public async Task ListUsers_ShouldReturnBadRequest_WhenPaginationParametersAreInvalid(int page, int pageSize)
+    [TestCase(0, 10)] // Page is 0
+    [TestCase(-1, 10)] // Page is negative
+    [TestCase(1, 0)] // PageSize is 0
+    [TestCase(1, -5)] // PageSize is negative
+    [TestCase(1, 101)] // PageSize exceeds limit (100)
+    public async Task ListUsers_ShouldReturnBadRequest_WhenPaginationParametersAreInvalid(
+        int page,
+        int pageSize
+    )
     {
         // Act
         var response = await Client.GetAsync($"/api/users?page={page}&pageSize={pageSize}");
@@ -53,7 +58,9 @@ public class ListUsersTests : FeatureTestBase
     public async Task ListUsers_ShouldReturnEmptyList_WhenNoUsersExist()
     {
         // Act
-        var response = await Client.GetFromJsonAsync<ListUsers.Response>("/api/users?page=1&pageSize=10");
+        var response = await Client.GetFromJsonAsync<ListUsers.Response>(
+            "/api/users?page=1&pageSize=10"
+        );
 
         // Assert
         response.ShouldNotBeNull();
@@ -69,7 +76,9 @@ public class ListUsersTests : FeatureTestBase
         await Sender.Send(UserFactory.CreateFakeCommand());
 
         // Act - Request page 2 when page size is 10 (which has no items)
-        var response = await Client.GetFromJsonAsync<ListUsers.Response>("/api/users?page=2&pageSize=10");
+        var response = await Client.GetFromJsonAsync<ListUsers.Response>(
+            "/api/users?page=2&pageSize=10"
+        );
 
         // Assert
         response.ShouldNotBeNull();

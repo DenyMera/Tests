@@ -11,11 +11,11 @@ public class User : Entity
     public bool IsDeleted { get; private set; }
 
     // Required by EF Core
-    private User() : base()
-    {
-    }
+    private User()
+        : base() { }
 
-    private User(Guid id, string firstName, string lastName, Email email) : base(id)
+    private User(Guid id, string firstName, string lastName, Email email)
+        : base(id)
     {
         FirstName = firstName;
         LastName = lastName;

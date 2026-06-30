@@ -1,10 +1,10 @@
+using System.Net;
+using System.Net.Http.Json;
 using Api.Application.Features.Users;
 using Api.Tests.Factories;
 using Api.Tests.Setup;
 using NUnit.Framework;
 using Shouldly;
-using System.Net;
-using System.Net.Http.Json;
 
 namespace Api.Tests.Features.Users;
 

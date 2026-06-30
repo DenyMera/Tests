@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using Api.Application.Features.Users;
 using Api.Infrastructure.Data;
 using Api.Tests.Factories;
@@ -6,8 +8,6 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Shouldly;
-using System.Net;
-using System.Net.Http.Json;
 
 namespace Api.Tests.Features.Users;
 
@@ -69,11 +69,15 @@ public class CreateUserTests : FeatureTestBase
     }
 
     [Test]
-    [TestCase("", "Pérez", "juan@example.com")]  // Empty FirstName
-    [TestCase("Juan", "", "juan@example.com")]  // Empty LastName
-    [TestCase("Juan", "Pérez", "")]              // Empty Email
+    [TestCase("", "Pérez", "juan@example.com")] // Empty FirstName
+    [TestCase("Juan", "", "juan@example.com")] // Empty LastName
+    [TestCase("Juan", "Pérez", "")] // Empty Email
     [TestCase("Juan", "Pérez", "invalid-email")] // Invalid Email Format
-    public async Task CreateUser_ShouldFailValidation_WhenRequiredFieldsAreInvalid(string firstName, string lastName, string email)
+    public async Task CreateUser_ShouldFailValidation_WhenRequiredFieldsAreInvalid(
+        string firstName,
+        string lastName,
+        string email
+    )
     {
         // Arrange
         var command = new CreateUser.Command(firstName, lastName, email);
@@ -99,6 +103,8 @@ public class CreateUserTests : FeatureTestBase
 
         // Assert
         validationResult.IsValid.ShouldBeFalse();
-        validationResult.Errors.Any(e => e.PropertyName == nameof(CreateUser.Command.FirstName)).ShouldBeTrue();
+        validationResult
+            .Errors.Any(e => e.PropertyName == nameof(CreateUser.Command.FirstName))
+            .ShouldBeTrue();
     }
 }

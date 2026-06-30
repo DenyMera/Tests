@@ -6,15 +6,30 @@ namespace Api.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
     {
-        var connectionString = configuration.GetConnectionString("bd") ?? configuration.GetConnectionString("Database");
+        var connectionString =
+            configuration.GetConnectionString("bd")
+            ?? configuration.GetConnectionString("Database");
 
         services.AddDbContext<ApplicationDbContext>(options =>
         {
-            if (connectionString != null && (connectionString.Contains("Server=") || connectionString.Contains("Host=") || connectionString.Contains("Database=")))
+            if (
+                connectionString != null
+                && (
+                    connectionString.Contains("Server=")
+                    || connectionString.Contains("Host=")
+                    || connectionString.Contains("Database=")
+                )
+            )
             {
-                options.UseSqlServer(connectionString, sqlOptions => sqlOptions.EnableRetryOnFailure());
+                options.UseSqlServer(
+                    connectionString,
+                    sqlOptions => sqlOptions.EnableRetryOnFailure()
+                );
             }
             else
             {

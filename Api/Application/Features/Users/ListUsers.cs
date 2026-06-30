@@ -18,9 +18,7 @@ public static class ListUsers
     {
         public Validator()
         {
-            RuleFor(x => x.Page)
-                .GreaterThan(0)
-                .WithMessage("La página debe ser mayor a 0.");
+            RuleFor(x => x.Page).GreaterThan(0).WithMessage("La página debe ser mayor a 0.");
 
             RuleFor(x => x.PageSize)
                 .InclusiveBetween(1, 100)
@@ -46,12 +44,7 @@ public static class ListUsers
             var items = await query
                 .Skip((request.Page - 1) * request.PageSize)
                 .Take(request.PageSize)
-                .Select(u => new UserDto(
-                    u.Id,
-                    u.FirstName,
-                    u.LastName,
-                    u.Email.Value
-                ))
+                .Select(u => new UserDto(u.Id, u.FirstName, u.LastName, u.Email.Value))
                 .ToListAsync(cancellationToken);
 
             return new Response(items, totalCount);

@@ -10,11 +10,11 @@ public class Product : Entity
     public Money Price { get; private set; } = null!;
 
     // Required by EF Core
-    private Product() : base()
-    {
-    }
+    private Product()
+        : base() { }
 
-    private Product(Guid id, string name, Sku sku, Money price) : base(id)
+    private Product(Guid id, string name, Sku sku, Money price)
+        : base(id)
     {
         Name = name;
         Sku = sku;

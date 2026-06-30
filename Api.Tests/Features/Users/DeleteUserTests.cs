@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using Api.Application.Features.Users;
 using Api.Infrastructure.Data;
 using Api.Tests.Factories;
@@ -6,8 +8,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Shouldly;
-using System.Net;
-using System.Net.Http.Json;
 
 namespace Api.Tests.Features.Users;
 
@@ -32,8 +32,8 @@ public class DeleteUserTests : FeatureTestBase
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             // Ignore query filter to check if the record is physically present
-            var userInDb = await context.Users
-                .IgnoreQueryFilters()
+            var userInDb = await context
+                .Users.IgnoreQueryFilters()
                 .FirstOrDefaultAsync(u => u.Id == userId);
 
             userInDb.ShouldNotBeNull();
@@ -45,7 +45,9 @@ public class DeleteUserTests : FeatureTestBase
         getResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
 
         // Verify that List query doesn't return the deleted user
-        var listResponse = await Client.GetFromJsonAsync<ListUsers.Response>("/api/users?page=1&pageSize=5");
+        var listResponse = await Client.GetFromJsonAsync<ListUsers.Response>(
+            "/api/users?page=1&pageSize=5"
+        );
         listResponse.ShouldNotBeNull();
         listResponse.TotalCount.ShouldBe(0);
         listResponse.Items.ShouldBeEmpty();

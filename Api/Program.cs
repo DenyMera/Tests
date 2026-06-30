@@ -18,7 +18,8 @@ if (app.Environment.IsDevelopment())
 
     // Automatically apply migrations/create database for development
     using var scope = app.Services.CreateScope();
-    var context = scope.ServiceProvider.GetRequiredService<Api.Infrastructure.Data.ApplicationDbContext>();
+    var context =
+        scope.ServiceProvider.GetRequiredService<Api.Infrastructure.Data.ApplicationDbContext>();
     context.Database.EnsureDeleted();
     context.Database.EnsureCreated();
     Api.Infrastructure.Data.DbSeeder.Seed(context);
@@ -33,4 +34,3 @@ app.MapControllers();
 app.Run();
 
 public class ApiMarker { }
-

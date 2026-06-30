@@ -14,31 +14,31 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasKey(p => p.Id);
 
         // Map SKU using Property Converter (Vogen Sku)
-        builder.Property(p => p.Sku)
-            .HasConversion(
-                sku => sku.Value,
-                value => Sku.From(value))
+        builder
+            .Property(p => p.Sku)
+            .HasConversion(sku => sku.Value, value => Sku.From(value))
             .HasMaxLength(10)
             .IsRequired();
 
         // Map Price (Money record containing Vogen structs) using OwnsOne
-        builder.OwnsOne(p => p.Price, priceBuilder =>
-        {
-            priceBuilder.Property(m => m.Amount)
-                .HasConversion(
-                    amount => amount.Value,
-                    value => MoneyAmount.From(value))
-                .HasColumnName("PriceAmount")
-                .HasPrecision(18, 2)
-                .IsRequired();
+        builder.OwnsOne(
+            p => p.Price,
+            priceBuilder =>
+            {
+                priceBuilder
+                    .Property(m => m.Amount)
+                    .HasConversion(amount => amount.Value, value => MoneyAmount.From(value))
+                    .HasColumnName("PriceAmount")
+                    .HasPrecision(18, 2)
+                    .IsRequired();
 
-            priceBuilder.Property(m => m.Currency)
-                .HasConversion(
-                    currency => currency.Value,
-                    value => Currency.From(value))
-                .HasColumnName("PriceCurrency")
-                .HasMaxLength(3)
-                .IsRequired();
-        });
+                priceBuilder
+                    .Property(m => m.Currency)
+                    .HasConversion(currency => currency.Value, value => Currency.From(value))
+                    .HasColumnName("PriceCurrency")
+                    .HasMaxLength(3)
+                    .IsRequired();
+            }
+        );
     }
 }

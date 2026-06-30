@@ -22,14 +22,9 @@ public static class GetUser
 
         public async Task<Response?> Handle(Query request, CancellationToken cancellationToken)
         {
-            return await _context.Users
-                .Where(u => u.Id == request.Id)
-                .Select(u => new Response(
-                    u.Id,
-                    u.FirstName,
-                    u.LastName,
-                    u.Email.Value
-                ))
+            return await _context
+                .Users.Where(u => u.Id == request.Id)
+                .Select(u => new Response(u.Id, u.FirstName, u.LastName, u.Email.Value))
                 .FirstOrDefaultAsync(cancellationToken);
         }
     }

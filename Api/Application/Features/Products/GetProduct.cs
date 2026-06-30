@@ -9,7 +9,13 @@ public static class GetProduct
 {
     public record Query(Guid Id) : IRequest<Response?>;
 
-    public record Response(Guid Id, string Name, string Sku, decimal PriceAmount, string PriceCurrency);
+    public record Response(
+        Guid Id,
+        string Name,
+        string Sku,
+        decimal PriceAmount,
+        string PriceCurrency
+    );
 
     internal sealed class Handler : IRequestHandler<Query, Response?>
     {
@@ -22,8 +28,8 @@ public static class GetProduct
 
         public async Task<Response?> Handle(Query request, CancellationToken cancellationToken)
         {
-            return await _context.Products
-                .Where(p => p.Id == request.Id)
+            return await _context
+                .Products.Where(p => p.Id == request.Id)
                 .Select(p => new Response(
                     p.Id,
                     p.Name,
